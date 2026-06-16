@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Расчёт площади покраски</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{min-height:100vh}
+body{font-family:-apple-system,'SF Pro Text','Helvetica Neue',sans-serif;background:var(--tg-theme-secondary-bg-color,#f5f5f5);color:var(--tg-theme-text-color,#1a1a1a);padding-bottom:40px}
+:root{--acc:#2481cc;--acc-bg:#e8f2fc;--acc-dark:#185b94;--border:rgba(0,0,0,0.1);--card:var(--tg-theme-bg-color,#fff);--secondary:var(--tg-theme-secondary-bg-color,#f5f5f5);--hint:var(--tg-theme-hint-color,#999);--green:#1d9e75;--green-bg:#e6f7f2;--red:#e04040;--red-bg:#fdeaea}
+@media(prefers-color-scheme:dark){:root{--border:rgba(255,255,255,0.1);--acc-bg:#1a2d3d;--green-bg:#0e2d22;--red-bg:#2d1414}}
+
+.header{background:var(--card);border-bottom:.5px solid var(--border);padding:14px 16px;position:sticky;top:0;z-index:100;display:flex;align-items:center;gap:10px}
+.hico{width:34px;height:34px;background:var(--acc-bg);border-radius:50%;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.hico svg{stroke:var(--acc)}
+.header h1{font-size:16px;font-weight:600;line-height:1.2}
+.header p{font-size:12px;color:var(--hint);margin-top:1px}
+
+.sec{margin:10px 0;padding:0 16px}
+.sec-lbl{font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.6px;color:var(--hint);padding:0 4px 6px}
+.card{background:var(--card);border-radius:12px;border:.5px solid var(--border);overflow:hidden}
+.row{display:flex;align-items:center;padding:11px 14px;border-bottom:.5px solid var(--border);gap:10px}
+.row:last-child{border-bottom:none}
+.rl{font-size:14px;flex:1;color:var(--tg-theme-text-color,#1a1a1a)}
+.rsub{font-size:12px;color:var(--hint);font-style:italic}
+.iw{display:flex;align-items:center;gap:3px;background:var(--secondary);border-radius:8px;padding:0 8px;border:1px solid transparent}
+.iw:focus-within{border-color:var(--acc)}
+.inp{width:68px;border:none;background:transparent;font-size:15px;font-weight:500;text-align:right;padding:7px 0;color:var(--tg-theme-text-color,#1a1a1a);outline:none;-webkit-appearance:none}
+.unit{font-size:12px;color:var(--hint);white-space:nowrap}
+
+.pscroll{display:flex;gap:7px;overflow-x:auto;padding:10px 12px;scrollbar-width:none}
+.pscroll::-webkit-scrollbar{display:none}
+.pbtn{display:flex;flex-direction:column;align-items:center;gap:5px;padding:8px 10px;border-radius:8px;border:1.5px solid var(--border);background:var(--card);cursor:pointer;flex-shrink:0;min-width:64px;font-size:10px;font-weight:500;color:var(--hint);text-align:center;line-height:1.3;transition:all .15s}
+.pbtn svg{width:32px;height:32px;stroke:var(--hint);transition:stroke .15s}
+.pbtn.on{border-color:var(--acc);background:var(--acc-bg);color:var(--acc-dark)}
+.pbtn.on svg{stroke:var(--acc)}
+
+.stepper{display:flex;align-items:center;gap:6px}
+.step-btn{width:32px;height:32px;border-radius:50%;border:1px solid var(--border);background:var(--secondary);font-size:20px;font-weight:300;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--tg-theme-text-color,#1a1a1a);user-select:none;flex-shrink:0}
+.step-btn:active{opacity:.55}
+.step-field{background:var(--secondary);border-radius:8px;border:1.5px solid transparent;display:flex;align-items:center;gap:3px;padding:0 8px;transition:border-color .15s}
+.step-field:focus-within{border-color:var(--acc)}
+.step-inp{width:52px;border:none;background:transparent;font-size:16px;font-weight:500;text-align:center;padding:6px 0;color:var(--tg-theme-text-color,#1a1a1a);outline:none;-webkit-appearance:none;cursor:text}
+.step-unit{font-size:12px;color:var(--hint);white-space:nowrap}
+
+.sw{position:relative;width:44px;height:26px;flex-shrink:0}
+.sw input{opacity:0;width:0;height:0;position:absolute}
+.sw-track{position:absolute;inset:0;background:rgba(120,120,128,.3);border-radius:13px;cursor:pointer;transition:background .2s}
+.sw input:checked~.sw-track{background:var(--acc)}
+.sw-thumb{position:absolute;top:3px;left:3px;width:20px;height:20px;background:#fff;border-radius:50%;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .2s}
+.sw input:checked~.sw-track .sw-thumb{transform:translateX(18px)}
+
+.tbtn{padding:7px 12px;font-size:13px;font-weight:500;border-radius:8px;border:1.5px solid var(--border);background:var(--card);color:var(--hint);cursor:pointer;transition:all .15s}
+.tbtn.on{border-color:var(--acc);background:var(--acc-bg);color:var(--acc-dark)}
+
+/* Кнопки действий */
+.btn-row{display:flex;gap:10px}
+.calc-btn{flex:1;padding:14px;border-radius:12px;background:var(--tg-theme-button-color,var(--acc));color:var(--tg-theme-button-text-color,#fff);font-size:15px;font-weight:600;border:none;cursor:pointer;transition:opacity .15s,transform .1s}
+.calc-btn:active{opacity:.85;transform:scale(.98)}
+.add-btn{padding:14px 18px;border-radius:12px;background:var(--green-bg);color:var(--green);font-size:15px;font-weight:600;border:1.5px solid var(--green);cursor:pointer;display:flex;align-items:center;gap:6px;white-space:nowrap;transition:opacity .15s}
+.add-btn:active{opacity:.75}
+.add-btn svg{stroke:var(--green);flex-shrink:0}
+
+/* Результат одиночный */
+.hero{padding:20px 16px;display:flex;align-items:center;justify-content:space-between}
+.hero-ico{width:52px;height:52px;background:var(--acc-bg);border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--acc);flex-shrink:0}
+.big{font-size:36px;font-weight:700;color:var(--acc);line-height:1}
+.big-lbl{font-size:13px;color:var(--hint);margin-bottom:3px}
+.big-unit{font-size:13px;color:var(--hint);margin-top:2px}
+.rrows{border-top:.5px solid var(--border)}
+.rr{display:flex;justify-content:space-between;align-items:center;padding:9px 14px;border-bottom:.5px solid var(--border);font-size:13px}
+.rr:last-child{border-bottom:none}
+.rrl{color:var(--hint)}.rrv{font-weight:500}
+
+.sub-lbl{font-size:11px;font-weight:500;text-transform:uppercase;letter-spacing:.5px;color:var(--hint);padding:12px 14px 6px}
+.tara-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0 14px 12px}
+.tc{background:var(--secondary);border-radius:8px;padding:10px;border:.5px solid var(--border)}
+.tc.sel{border-color:var(--acc)}
+.tc-name{font-size:11px;color:var(--hint);margin-bottom:3px}
+.tc-val{font-size:15px;font-weight:500}
+.tc-val span{font-size:12px;font-weight:400;color:var(--hint)}
+.tc-note{font-size:11px;color:var(--hint);margin-top:2px}
+.paint-hero{padding:16px 14px;display:flex;align-items:center;justify-content:space-between;border-top:.5px solid var(--border)}
+.paint-big{font-size:28px;font-weight:700;color:var(--acc);line-height:1}
+
+/* ── Список позиций ── */
+.positions-list{display:flex;flex-direction:column;gap:0}
+.pos-item{display:flex;align-items:center;padding:10px 14px;border-bottom:.5px solid var(--border);gap:10px}
+.pos-item:last-child{border-bottom:none}
+.pos-num{width:22px;height:22px;border-radius:50%;background:var(--acc-bg);color:var(--acc-dark);font-size:11px;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.pos-info{flex:1;min-width:0}
+.pos-name{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pos-detail{font-size:11px;color:var(--hint);margin-top:2px}
+.pos-area{font-size:14px;font-weight:600;color:var(--acc);flex-shrink:0;text-align:right}
+.pos-area span{display:block;font-size:11px;font-weight:400;color:var(--hint)}
+.pos-del{width:28px;height:28px;border-radius:50%;border:.5px solid var(--border);background:var(--secondary);display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0;transition:background .15s}
+.pos-del:active{background:var(--red-bg)}
+.pos-del svg{stroke:var(--hint)}
+
+/* Итого */
+.total-hero{padding:18px 16px;display:flex;align-items:center;justify-content:space-between}
+.total-big{font-size:38px;font-weight:700;color:var(--green);line-height:1}
+.total-lbl{font-size:13px;color:var(--hint);margin-bottom:3px}
+.total-unit{font-size:13px;color:var(--hint);margin-top:2px}
+.total-ico{width:52px;height:52px;background:var(--green-bg);border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--green);flex-shrink:0}
+.total-hint{font-size:12px;color:var(--hint);padding:0 16px 14px;line-height:1.5}
+
+.clear-btn{width:100%;padding:11px;border-radius:12px;background:transparent;color:var(--red);font-size:14px;font-weight:500;border:1.5px solid var(--border);cursor:pointer;transition:background .15s}
+.clear-btn:active{background:var(--red-bg)}
+
+.empty-state{padding:20px 16px;text-align:center;color:var(--hint);font-size:13px}
+
+.hidden{display:none!important}
+.fade-in{animation:fi .2s ease}
+@keyframes fi{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="hico">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 3v18"/>
+    </svg>
+  </div>
+  <div>
+    <h1>Расчёт площади покраски</h1>
+    <p>Металлоконструкции · периметр сечения</p>
+  </div>
+</div>
+
+<div style="padding:4px 0">
+
+<!-- Профиль -->
+<div class="sec">
+  <div class="sec-lbl">Тип профиля</div>
+  <div class="card"><div class="pscroll" id="pscroll"></div></div>
+</div>
+
+<!-- Параметры -->
+<div class="sec">
+  <div class="sec-lbl">Параметры сечения</div>
+  <div class="card" id="fieldsCard"></div>
+</div>
+
+<!-- Длина -->
+<div class="sec">
+  <div class="sec-lbl">Длина конструкции</div>
+  <div class="card">
+    <div class="row">
+      <div class="rl">Длина, м</div>
+      <div class="stepper">
+        <div class="step-btn" onclick="nudge('lenInp',-1)">−</div>
+        <div class="step-field">
+          <input class="step-inp" id="lenInp" type="number" value="1" min="0.1" step="0.1" inputmode="decimal" oninput="hide()">
+          <span class="step-unit">м</span>
+        </div>
+        <div class="step-btn" onclick="nudge('lenInp',1)">+</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Краска -->
+<div class="sec">
+  <div class="sec-lbl">Расчёт краски</div>
+  <div class="card">
+    <div class="row">
+      <div class="rl">Рассчитать расход краски</div>
+      <label class="sw">
+        <input type="checkbox" id="paintToggle" onchange="togglePaint(this.checked)">
+        <div class="sw-track"><div class="sw-thumb"></div></div>
+      </label>
+    </div>
+    <div id="paintOpts" class="hidden">
+      <div class="row">
+        <div class="rl">Слоёв</div>
+        <div class="stepper">
+          <div class="step-btn" onclick="nudge('layInp',-1)">−</div>
+          <div class="step-field">
+            <input class="step-inp" id="layInp" type="number" value="2" min="1" max="20" inputmode="numeric" oninput="hide()">
+          </div>
+          <div class="step-btn" onclick="nudge('layInp',1)">+</div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="rl">Расход <span class="rsub">г/м² на слой</span></div>
+        <div class="iw">
+          <input class="inp" type="number" id="rateInp" value="120" min="1" max="9999" inputmode="decimal" style="width:60px" oninput="hide()">
+          <span class="unit">г/м²</span>
+        </div>
+      </div>
+      <div class="row">
+        <div>
+          <div class="rl">Двухкомпонентная</div>
+          <div style="font-size:12px;color:var(--hint);margin-top:2px">В расход идёт только основа</div>
+        </div>
+        <label class="sw">
+          <input type="checkbox" id="twoComp" onchange="toggleTwo(this.checked)">
+          <div class="sw-track"><div class="sw-thumb"></div></div>
+        </label>
+      </div>
+      <div id="twoOpts" class="hidden">
+        <div class="row" style="border-top:.5px solid var(--border)">
+          <div class="rl">Смешение <span class="rsub">основа : отв.</span></div>
+          <div style="display:flex;align-items:center;gap:6px">
+            <div class="iw" style="width:52px"><input class="inp" type="number" id="rA" value="3" min="1" max="99" style="width:32px" oninput="hide()"></div>
+            <span style="font-size:13px;color:var(--hint)">:</span>
+            <div class="iw" style="width:52px"><input class="inp" type="number" id="rB" value="1" min="1" max="99" style="width:32px" oninput="hide()"></div>
+          </div>
+        </div>
+      </div>
+      <div class="row" style="flex-wrap:wrap;gap:8px;border-top:.5px solid var(--border)">
+        <div class="rl" style="width:100%">Тара (объём банки)</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap">
+          <button class="tbtn on" data-t="1"   onclick="selT(this)">1 кг</button>
+          <button class="tbtn"    data-t="2.7" onclick="selT(this)">2.7 кг</button>
+          <button class="tbtn"    data-t="5"   onclick="selT(this)">5 кг</button>
+          <button class="tbtn"    data-t="10"  onclick="selT(this)">10 кг</button>
+          <button class="tbtn"    data-t="20"  onclick="selT(this)">20 кг</button>
+        </div>
+        <div class="iw">
+          <input class="inp" type="number" id="taraC" placeholder="своя" min="0.1" style="width:52px" oninput="onTaraC(this)">
+          <span class="unit">кг</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Кнопки -->
+<div class="sec">
+  <div class="btn-row">
+    <button class="calc-btn" onclick="calc()">Рассчитать</button>
+    <button class="add-btn hidden" id="addBtn" onclick="addPosition()">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      В список
+    </button>
+  </div>
+</div>
+
+<!-- Результат одной позиции -->
+<div id="resBlock" class="hidden">
+  <div class="sec">
+    <div class="card fade-in">
+      <div class="hero">
+        <div>
+          <div class="big-lbl">Площадь покраски</div>
+          <div class="big" id="rArea">—</div>
+          <div class="big-unit">м²</div>
+        </div>
+        <div class="hero-ico">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 3v18"/></svg>
+        </div>
+      </div>
+      <div class="rrows">
+        <div class="rr"><span class="rrl">Периметр сечения</span><span class="rrv" id="rPerim">—</span></div>
+        <div class="rr"><span class="rrl">Длина конструкции</span><span class="rrv" id="rLen">—</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec" id="paintResBlock" style="display:none">
+    <div class="card">
+      <div class="paint-hero">
+        <div>
+          <div class="big-lbl" id="paintLbl">Краски всего</div>
+          <div class="paint-big" id="rKg">—</div>
+          <div class="big-unit">кг</div>
+        </div>
+        <div class="hero-ico">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 9 12 2 5 9l-2 10h18L19 9z"/><path d="M12 2v8"/></svg>
+        </div>
+      </div>
+      <div class="rrows">
+        <div class="rr"><span class="rrl">На 1 слой</span><span class="rrv" id="rPerLayer">—</span></div>
+        <div class="rr"><span class="rrl">Слоёв</span><span class="rrv" id="rLayers">—</span></div>
+        <div class="rr"><span class="rrl">Расход</span><span class="rrv" id="rRate">—</span></div>
+      </div>
+      <div class="sub-lbl">Банки (кратно таре)</div>
+      <div class="tara-grid" id="taraGrid"></div>
+      <div id="hardBlock" style="display:none">
+        <div class="sub-lbl">Отвердитель</div>
+        <div class="tara-grid" id="hardGrid"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Список позиций -->
+<div id="summarySection" class="hidden">
+  <div class="sec">
+    <div class="sec-lbl">Список позиций</div>
+    <div class="card">
+      <div class="positions-list" id="posList"></div>
+    </div>
+  </div>
+
+  <!-- Итого -->
+  <div class="sec">
+    <div class="card fade-in">
+      <div class="total-hero">
+        <div>
+          <div class="total-lbl">Общая площадь</div>
+          <div class="total-big" id="totalArea">—</div>
+          <div class="total-unit">м²</div>
+        </div>
+        <div class="total-ico">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+          </svg>
+        </div>
+      </div>
+      <div class="rrows" id="totalPaintRow" style="display:none">
+        <div class="rr"><span class="rrl">Краски всего (все позиции)</span><span class="rrv" id="totalKg" style="color:var(--acc)">—</span></div>
+      </div>
+      <div class="total-hint" id="totalHint"></div>
+    </div>
+  </div>
+
+  <div class="sec">
+    <button class="clear-btn" onclick="clearAll()">Очистить список</button>
+  </div>
+</div>
+
+</div>
+
+<script>
+const PROFILES={
+  circle: {l:'Круг',        f:[{k:'d',l:'Диаметр d',u:'мм',v:50}],p:f=>Math.PI*f.d},
+  pipe:   {l:'Труба круглая',f:[{k:'d',l:'Диаметр d',u:'мм',v:57},{k:'t',l:'Толщина t',u:'мм',v:3.5}],p:f=>Math.PI*f.d},
+  rpipe:  {l:'Труба прям.', f:[{k:'h',l:'Высота h',u:'мм',v:60},{k:'b',l:'Ширина b',u:'мм',v:40},{k:'t',l:'Толщина t',u:'мм',v:3}],p:f=>2*(f.h+f.b)},
+  beam:   {l:'Двутавр',     f:[{k:'h',l:'Высота h',u:'мм',v:200},{k:'t',l:'Толщина стенки t',u:'мм',v:7.5},{k:'b',l:'Ширина полки b',u:'мм',v:100},{k:'h1',l:'Толщина полки h1',u:'мм',v:12}],p:f=>4*f.b+2*(f.h-2*f.h1)},
+  channel:{l:'Швеллер',     f:[{k:'h',l:'Высота h',u:'мм',v:160},{k:'t',l:'Толщина t',u:'мм',v:7},{k:'b',l:'Ширина полки b',u:'мм',v:64}],p:f=>2*(f.b+f.b)+2*(f.h-2*f.t)+2*f.t},
+  angle:  {l:'Уголок',      f:[{k:'a',l:'Сторона a',u:'мм',v:75},{k:'t',l:'Толщина t',u:'мм',v:6}],p:f=>4*f.a-2*f.t},
+  plate:  {l:'Пластина',    f:[{k:'h',l:'Высота h',u:'мм',v:200},{k:'t',l:'Толщина t',u:'мм',v:10}],p:f=>2*(f.h+f.t)},
+  square: {l:'Кв. труба',   f:[{k:'h',l:'Высота h',u:'мм',v:80},{k:'b',l:'Ширина b',u:'мм',v:80},{k:'t',l:'Толщина t',u:'мм',v:4}],p:f=>2*(f.h+f.b)}
+};
+const ICONS={
+  circle:`<circle cx="16" cy="16" r="10" fill="none"/>`,
+  pipe:`<circle cx="16" cy="16" r="10" fill="none"/><circle cx="16" cy="16" r="6" fill="none"/>`,
+  rpipe:`<rect x="4" y="9" width="24" height="14" rx="1" fill="none"/><rect x="9" y="13" width="14" height="6" rx=".5" fill="none"/>`,
+  beam:`<line x1="4" y1="8" x2="28" y2="8"/><line x1="16" y1="8" x2="16" y2="24"/><line x1="4" y1="24" x2="28" y2="24"/>`,
+  channel:`<polyline points="26,8 8,8 8,24 26,24"/>`,
+  angle:`<polyline points="7,7 7,25 25,25"/>`,
+  plate:`<rect x="3" y="12" width="26" height="8" rx="1" fill="none"/>`,
+  square:`<rect x="6" y="6" width="20" height="20" rx="1" fill="none"/>`
+};
+
+let st={profile:'circle',fv:{},tara:1};
+let positions=[];        // [{name, perimMm, area, kg, detail}]
+let lastCalc=null;       // результат последнего расчёта
+
+(function(){
+  if(window.Telegram?.WebApp){Telegram.WebApp.ready();Telegram.WebApp.expand();}
+  const sc=document.getElementById('pscroll');
+  Object.entries(PROFILES).forEach(([k,p],i)=>{
+    const b=document.createElement('button');
+    b.className='pbtn'+(i===0?' on':'');b.dataset.p=k;
+    b.innerHTML=`<svg viewBox="0 0 32 32" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${ICONS[k]}</svg>${p.l}`;
+    b.onclick=()=>selP(k);sc.appendChild(b);
+  });
+  renderF();
+})();
+
+function selP(k){
+  st.profile=k;
+  document.querySelectorAll('.pbtn').forEach(b=>b.classList.toggle('on',b.dataset.p===k));
+  renderF();hide();
+}
+function renderF(){
+  const card=document.getElementById('fieldsCard');card.innerHTML='';st.fv={};
+  PROFILES[st.profile].f.forEach(fd=>{
+    st.fv[fd.k]=fd.v;
+    const r=document.createElement('div');r.className='row';
+    r.innerHTML=`<div class="rl">${fd.l} <span class="rsub">(${fd.u})</span></div><div class="iw"><input class="inp" type="number" value="${fd.v}" min="0.1" step="any" inputmode="decimal" oninput="st.fv['${fd.k}']=parseFloat(this.value)||0;hide()"><span class="unit">${fd.u}</span></div>`;
+    card.appendChild(r);
+  });
+}
+
+function nudge(id,dir){
+  const inp=document.getElementById(id);
+  const cur=parseFloat(inp.value)||1;
+  let step=1;
+  if(id==='lenInp') step=cur<10?0.5:cur<50?1:5;
+  const min=id==='lenInp'?0.1:1;
+  inp.value=Math.max(min,Math.round((cur+dir*step)*100)/100);
+  hide();
+}
+
+function togglePaint(on){document.getElementById('paintOpts').classList.toggle('hidden',!on);hide();}
+function toggleTwo(on){document.getElementById('twoOpts').classList.toggle('hidden',!on);hide();}
+function selT(el){
+  document.querySelectorAll('[data-t]').forEach(e=>e.classList.remove('on'));
+  el.classList.add('on');st.tara=parseFloat(el.dataset.t);
+  document.getElementById('taraC').value='';hide();
+}
+function onTaraC(inp){
+  const v=parseFloat(inp.value);
+  if(v>0){st.tara=v;document.querySelectorAll('[data-t]').forEach(e=>e.classList.remove('on'));}
+  hide();
+}
+function hide(){
+  document.getElementById('resBlock').classList.add('hidden');
+  document.getElementById('addBtn').classList.add('hidden');
+  lastCalc=null;
+}
+
+function tC(kg,sz){const cnt=Math.ceil(kg/sz);return{cnt,total:+(cnt*sz).toFixed(3),waste:+(cnt*sz-kg).toFixed(3)};}
+function bTG(gid,kb,sTara){
+  const g=document.getElementById(gid);g.innerHTML='';
+  [1,2.7,5,10,20,sTara].filter((v,i,a)=>v>0&&a.indexOf(v)===i).forEach(sz=>{
+    const t=tC(kb,sz);const isSel=Math.abs(sz-sTara)<0.01;
+    const c=document.createElement('div');c.className='tc'+(isSel?' sel':'');
+    c.innerHTML=`<div class="tc-name">${sz>=1?sz+' кг':sz*1000+' г'}/банка${isSel?' ✓':''}</div><div class="tc-val">${t.cnt} <span>банк${t.cnt===1?'а':t.cnt<5?'и':''}</span></div><div class="tc-note">${t.total} кг · остаток ${t.waste} кг</div>`;
+    g.appendChild(c);
+  });
+}
+
+function calc(){
+  const cfg=PROFILES[st.profile];
+  for(const fd of cfg.f){if(!st.fv[fd.k]||st.fv[fd.k]<=0){alert('Введите все размеры сечения');return;}}
+  const len=Math.max(0.1,parseFloat(document.getElementById('lenInp').value)||0);
+  if(!len){alert('Введите длину');return;}
+
+  const perimMm=cfg.p(st.fv);
+  const area=+((perimMm/1000)*len).toFixed(4);
+
+  document.getElementById('rArea').textContent=area.toFixed(3);
+  document.getElementById('rPerim').textContent=perimMm.toFixed(1)+' мм';
+  document.getElementById('rLen').textContent=len+' м';
+
+  let paintData=null;
+  const paintOn=document.getElementById('paintToggle').checked;
+  if(paintOn){
+    const rate=parseFloat(document.getElementById('rateInp').value)||120;
+    const layers=Math.max(1,parseInt(document.getElementById('layInp').value)||2);
+    const twoComp=document.getElementById('twoComp').checked;
+    const rA=parseFloat(document.getElementById('rA').value)||3;
+    const rB=parseFloat(document.getElementById('rB').value)||1;
+    const kgTotal=area*rate*layers/1000;
+    const kgBase=twoComp?kgTotal*(rA/(rA+rB)):kgTotal;
+    const kgHard=twoComp?kgTotal*(rB/(rA+rB)):0;
+    const perLayer=area*rate/1000*(twoComp?rA/(rA+rB):1);
+    document.getElementById('paintLbl').textContent=twoComp?'Основа (краска)':'Краски всего';
+    document.getElementById('rKg').textContent=kgBase.toFixed(3);
+    document.getElementById('rPerLayer').textContent=perLayer.toFixed(3)+' кг';
+    document.getElementById('rLayers').textContent=layers;
+    document.getElementById('rRate').textContent=rate+' г/м²'+(twoComp?' ('+rA+':'+rB+')':'');
+    bTG('taraGrid',kgBase,st.tara);
+    const hb=document.getElementById('hardBlock');
+    if(twoComp&&kgHard>0){
+      hb.style.display='';const hg=document.getElementById('hardGrid');hg.innerHTML='';
+      const t=tC(kgHard,st.tara);
+      [{name:'Отвердитель итого',val:kgHard.toFixed(3)+' кг',note:t.cnt+' банки по '+st.tara+' кг · остаток '+t.waste+' кг'},
+       {name:'Соотношение',val:rA+' : '+rB,note:'основа : отвердитель'}
+      ].forEach(item=>{const c=document.createElement('div');c.className='tc';c.innerHTML=`<div class="tc-name">${item.name}</div><div class="tc-val">${item.val}</div><div class="tc-note">${item.note}</div>`;hg.appendChild(c);});
+    } else hb.style.display='none';
+    document.getElementById('paintResBlock').style.display='';
+    paintData={kgBase,kgHard,layers,rate,twoComp,rA,rB};
+  } else {
+    document.getElementById('paintResBlock').style.display='none';
+  }
+
+  // Формируем описание позиции для списка
+  const fDesc=PROFILES[st.profile].f.map(fd=>`${fd.l.split(' ')[0]}=${st.fv[fd.k]}${fd.u}`).join(', ');
+  lastCalc={
+    profile:st.profile,
+    profileName:PROFILES[st.profile].l,
+    perimMm,area,len,
+    fDesc,
+    paintData
+  };
+
+  document.getElementById('resBlock').classList.remove('hidden');
+  document.getElementById('addBtn').classList.remove('hidden');
+
+  if(window.Telegram?.WebApp?.HapticFeedback) Telegram.WebApp.HapticFeedback.notificationOccurred('success');
+  setTimeout(()=>document.getElementById('resBlock').scrollIntoView({behavior:'smooth',block:'nearest'}),60);
+}
+
+// ── Список позиций ──
+
+function addPosition(){
+  if(!lastCalc) return;
+  positions.push({...lastCalc});
+  renderSummary();
+  document.getElementById('summarySection').classList.remove('hidden');
+  if(window.Telegram?.WebApp?.HapticFeedback) Telegram.WebApp.HapticFeedback.impactOccurred('medium');
+  setTimeout(()=>document.getElementById('summarySection').scrollIntoView({behavior:'smooth',block:'nearest'}),60);
+}
+
+function deletePosition(idx){
+  positions.splice(idx,1);
+  if(positions.length===0){
+    document.getElementById('summarySection').classList.add('hidden');
+  } else {
+    renderSummary();
+  }
+}
+
+function clearAll(){
+  positions=[];
+  document.getElementById('summarySection').classList.add('hidden');
+}
+
+function renderSummary(){
+  const list=document.getElementById('posList');
+  list.innerHTML='';
+
+  let totalArea=0, totalKg=0, hasPaint=false;
+
+  positions.forEach((p,i)=>{
+    totalArea+=p.area;
+    if(p.paintData){hasPaint=true;totalKg+=p.paintData.kgBase;}
+
+    const item=document.createElement('div');
+    item.className='pos-item fade-in';
+    item.innerHTML=`
+      <div class="pos-num">${i+1}</div>
+      <div class="pos-info">
+        <div class="pos-name">${p.profileName} · ${p.len} м</div>
+        <div class="pos-detail">⌀ ${p.perimMm.toFixed(0)} мм · ${p.fDesc}</div>
+      </div>
+      <div class="pos-area">
+        ${p.area.toFixed(3)}
+        <span>м²</span>
+      </div>
+      <div class="pos-del" onclick="deletePosition(${i})">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+      </div>`;
+    list.appendChild(item);
+  });
+
+  document.getElementById('totalArea').textContent=totalArea.toFixed(3);
+
+  const pr=document.getElementById('totalPaintRow');
+  if(hasPaint){
+    pr.style.display='';
+    document.getElementById('totalKg').textContent=totalKg.toFixed(3)+' кг';
+  } else pr.style.display='none';
+
+  const hint=document.getElementById('totalHint');
+  hint.textContent=`${positions.length} позиц${positions.length===1?'ия':positions.length<5?'ии':'ий'} · площадь без учёта потерь`;
+}
+</script>
+</body>
+</html>
