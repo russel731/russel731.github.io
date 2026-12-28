@@ -132,7 +132,7 @@
  <h1>Демагнитизатор 220В</h1>
  <p>Профессиональное решение для снятия намагниченности с инструментов, часов и деталей.</p>
  <div class="btn-group">
- <a href="https://wa.me/79533701179" class="btn">Заказать через WhatsApp</a>
+ <a href="#" class="btn wa">Заказать через WhatsApp</a>
  <a href="https://t.me/Russel731" class="btn tg">Telegram @Russel731</a>
  </div>
  <img src="https://raw.githubusercontent.com/russel731/degaus/main/generated-image%20-%202026-04-03T092504.993.png" alt="Демагнитизатор с шестерней" class="main-image">
@@ -171,7 +171,7 @@
  <footer>
  <div class="footer-contacts">
  <p style="margin-bottom: 15px;">Связаться с нами:</p>
- <a href="https://wa.me/79533701179">WhatsApp: +7 (953) 370-11-79</a>
+ <a href="#" class="wa">Написать в WhatsApp</a>
  </div>
  <p>© 2026 DEGAUS PRO.</p>
  
@@ -188,4 +188,10 @@ alt=""/></a><script>(function(d,s){d.getElementById("licntEB41").src=
  </script>
  </div>
  </div>
- </footer></body></html>
+ </footer><script>
+/* WhatsApp: номер подставляется только при нажатии, на странице его не видно */
+document.querySelectorAll('.wa').forEach(function(a){
+ ['pointerdown','click'].forEach(function(e){a.addEventListener(e,function(){a.href='https://wa.me/'+['7953','370','1179'].join('')})});
+});
+</script>
+</body></html>
